@@ -1,0 +1,5798 @@
+{
+  "datasets": [
+    {
+      "name": "pipeline_health",
+      "displayName": "Pipeline Health (MV)",
+      "asset_name": "divakar_c.gold.mv_pipeline_health"
+    },
+    {
+      "name": "shipment_analytics",
+      "displayName": "Shipment Analytics (MV)",
+      "asset_name": "divakar_c.gold.mv_shipment_analytics"
+    },
+    {
+      "name": "partner_performance",
+      "displayName": "Partner Performance (MV)",
+      "asset_name": "divakar_c.gold.mv_partner_performance"
+    },
+    {
+      "name": "anomaly_analytics",
+      "displayName": "Anomaly Analytics (MV)",
+      "asset_name": "divakar_c.gold.mv_anomaly_analytics"
+    },
+    {
+      "name": "anomaly_detail",
+      "displayName": "Anomaly Scores Detail",
+      "config": {
+        "source": "divakar_c.gold.shipment_anomaly_scores",
+        "measures": [
+          {
+            "name": "shipment_count",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "actual_quantity",
+            "expr": "SUM(quantity)"
+          },
+          {
+            "name": "avg_historical_mean",
+            "expr": "ROUND(AVG(historical_mean), 2)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Shipment-level historical Z-score anomaly scores with recommended actions.",
+        "dimensions": [
+          {
+            "expr": "shipment_id"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "name": "partner_name",
+            "expr": "CASE partner_id WHEN 'P001' THEN 'Tyre Supplier' WHEN 'P002' THEN 'Battery Supplier' WHEN 'P003' THEN 'Engine Parts Supplier' ELSE partner_id END"
+          },
+          {
+            "expr": "part_id"
+          },
+          {
+            "expr": "shipment_date"
+          },
+          {
+            "expr": "quantity"
+          },
+          {
+            "name": "historical_mean",
+            "expr": "ROUND(historical_mean, 2)"
+          },
+          {
+            "name": "historical_stddev",
+            "expr": "ROUND(historical_stddev, 2)"
+          },
+          {
+            "name": "z_score",
+            "expr": "ROUND(z_score, 2)"
+          },
+          {
+            "expr": "anomaly_status"
+          },
+          {
+            "expr": "severity"
+          },
+          {
+            "name": "recommended_action",
+            "expr": "CASE\n  WHEN anomaly_status = 'ANOMALY' AND severity = 'HIGH' THEN 'Hold shipment and confirm quantity with supplier immediately'\n  WHEN anomaly_status = 'ANOMALY' AND severity = 'MEDIUM' THEN 'Review with partner before next planning cycle'\n  WHEN anomaly_status = 'INSUFFICIENT_HISTORY' THEN 'Monitor until 10+ historical observations exist'\n  ELSE 'No action required'\nEND"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dispositions",
+      "displayName": "Record Dispositions",
+      "config": {
+        "source": "SELECT d.record_id, d.business_key, d.contract_id, d.status, d.rule_ids, d.event_at, CAST(d.event_at AS DATE) AS ingestion_date, v.partner_id, v.source_id, v.source_uri FROM divakar_c.monitoring.dispositions d LEFT JOIN divakar_c.monitoring.source_versions v ON d.version_id = v.version_id WHERE v.partner_id IN ('P001','P002','P003')",
+        "measures": [
+          {
+            "name": "record_count",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "quarantined_records",
+            "expr": "COUNT_IF(upper(status) = 'QUARANTINED')"
+          },
+          {
+            "name": "held_records",
+            "expr": "COUNT_IF(upper(status) IN ('HELD','HOLD','ON_HOLD'))"
+          },
+          {
+            "name": "duplicate_records",
+            "expr": "COUNT_IF(upper(status) = 'DUPLICATE')"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Final disposition per ingested record with partner/source. Excludes API reference sources.",
+        "dimensions": [
+          {
+            "expr": "record_id"
+          },
+          {
+            "expr": "business_key"
+          },
+          {
+            "expr": "contract_id"
+          },
+          {
+            "expr": "status"
+          },
+          {
+            "expr": "rule_ids"
+          },
+          {
+            "expr": "event_at"
+          },
+          {
+            "expr": "ingestion_date"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "name": "partner_name",
+            "expr": "CASE partner_id WHEN 'P001' THEN 'Tyre Supplier' WHEN 'P002' THEN 'Battery Supplier' WHEN 'P003' THEN 'Engine Parts Supplier' ELSE partner_id END"
+          },
+          {
+            "expr": "source_id"
+          }
+        ]
+      }
+    },
+    {
+      "name": "run_audit",
+      "displayName": "Ingestion Run Audit",
+      "config": {
+        "source": "SELECT *, CAST(event_at AS DATE) AS ingestion_date FROM divakar_c.monitoring.run_audit",
+        "measures": [
+          {
+            "name": "total_events",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "successful_events",
+            "expr": "COUNT_IF(event_category = 'Success')"
+          },
+          {
+            "name": "failed_events",
+            "expr": "COUNT_IF(event_category = 'Failed')"
+          },
+          {
+            "name": "skipped_events",
+            "expr": "COUNT_IF(event_category = 'Skipped (Unchanged)')"
+          },
+          {
+            "name": "duplicate_submissions",
+            "expr": "COUNT_IF(event_category = 'Duplicate Resubmission')"
+          },
+          {
+            "name": "total_records_read",
+            "expr": "SUM(records_read)"
+          },
+          {
+            "name": "total_records_inserted",
+            "expr": "SUM(records_inserted)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Ingestion processing events. Unchanged-file skips, duplicate resubmissions and failures are classified separately.",
+        "dimensions": [
+          {
+            "expr": "event_id"
+          },
+          {
+            "expr": "run_id"
+          },
+          {
+            "expr": "source_id"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "name": "partner_name",
+            "expr": "CASE partner_id WHEN 'P001' THEN 'Tyre Supplier' WHEN 'P002' THEN 'Battery Supplier' WHEN 'P003' THEN 'Engine Parts Supplier' ELSE partner_id END"
+          },
+          {
+            "expr": "source_uri"
+          },
+          {
+            "expr": "processing_type"
+          },
+          {
+            "expr": "status"
+          },
+          {
+            "expr": "records_read"
+          },
+          {
+            "expr": "records_inserted"
+          },
+          {
+            "expr": "event_at"
+          },
+          {
+            "expr": "ingestion_date"
+          },
+          {
+            "expr": "error_message"
+          },
+          {
+            "name": "event_category",
+            "expr": "CASE\n  WHEN upper(status) IN ('FAILED','FAILURE','ERROR') THEN 'Failed'\n  WHEN upper(processing_type) LIKE '%DUPLICATE%' OR upper(status) LIKE '%DUPLICATE%' THEN 'Duplicate Resubmission'\n  WHEN upper(status) LIKE 'SKIP%' OR upper(processing_type) LIKE '%UNCHANGED%' THEN 'Skipped (Unchanged)'\n  WHEN upper(status) = 'SUCCESS' THEN 'Success'\n  ELSE initcap(status)\nEND"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dq_violations",
+      "displayName": "DQ Violations",
+      "config": {
+        "source": "SELECT e.event_id, e.record_id, e.rule_id, e.severity, e.message AS failure_reason, e.event_at, CAST(e.event_at AS DATE) AS ingestion_date, v.partner_id, v.source_id, v.source_uri FROM divakar_c.monitoring.dq_events e LEFT JOIN divakar_c.monitoring.source_versions v ON e.version_id = v.version_id WHERE v.partner_id IN ('P001','P002','P003')",
+        "measures": [
+          {
+            "name": "total_dq_violations",
+            "expr": "COUNT(*)",
+            "comment": "Total rule violations; one record can violate several rules."
+          },
+          {
+            "name": "affected_records",
+            "expr": "COUNT(DISTINCT record_id)",
+            "comment": "Distinct records with at least one violation."
+          },
+          {
+            "name": "warning_count",
+            "expr": "COUNT_IF(upper(severity) IN ('WARN','WARNING'))"
+          },
+          {
+            "name": "error_count",
+            "expr": "COUNT_IF(upper(severity) IN ('ERROR','CRITICAL'))"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Data quality rule violations (one row per record x rule), enriched with partner and source. Excludes API reference sources.",
+        "dimensions": [
+          {
+            "expr": "event_id"
+          },
+          {
+            "expr": "record_id"
+          },
+          {
+            "expr": "rule_id"
+          },
+          {
+            "expr": "severity"
+          },
+          {
+            "expr": "failure_reason"
+          },
+          {
+            "expr": "event_at"
+          },
+          {
+            "expr": "ingestion_date"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "name": "partner_name",
+            "expr": "CASE partner_id WHEN 'P001' THEN 'Tyre Supplier' WHEN 'P002' THEN 'Battery Supplier' WHEN 'P003' THEN 'Engine Parts Supplier' ELSE partner_id END"
+          },
+          {
+            "expr": "source_id"
+          },
+          {
+            "expr": "source_uri"
+          }
+        ]
+      }
+    },
+    {
+      "name": "confusion_matrix",
+      "displayName": "Confusion Matrix (Synthetic)",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT stack(4,\n  'Actual: Anomaly', 'Predicted: Anomaly', tp,\n  'Actual: Anomaly', 'Predicted: Normal', fn,\n  'Actual: Normal', 'Predicted: Anomaly', fp,\n  'Actual: Normal', 'Predicted: Normal', tn) AS (actual_class, predicted_class, cnt)\nFROM (SELECT * FROM divakar_c.gold.anomaly_evaluation QUALIFY ROW_NUMBER() OVER (ORDER BY evaluated_at DESC) = 1)",
+        "dimensions": [
+          {
+            "expr": "actual_class"
+          },
+          {
+            "expr": "predicted_class"
+          }
+        ],
+        "measures": [
+          {
+            "name": "record_count",
+            "expr": "SUM(cnt)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "model_eval",
+      "displayName": "Model Evaluation (Synthetic)",
+      "config": {
+        "source": "SELECT * FROM divakar_c.gold.anomaly_evaluation QUALIFY ROW_NUMBER() OVER (ORDER BY evaluated_at DESC) = 1",
+        "measures": [
+          {
+            "name": "true_positives",
+            "expr": "SUM(tp)"
+          },
+          {
+            "name": "false_positives",
+            "expr": "SUM(fp)"
+          },
+          {
+            "name": "false_negatives",
+            "expr": "SUM(fn)"
+          },
+          {
+            "name": "true_negatives",
+            "expr": "SUM(tn)"
+          },
+          {
+            "name": "evaluated",
+            "expr": "SUM(evaluated_records)"
+          },
+          {
+            "name": "accuracy",
+            "expr": "TRY_DIVIDE(SUM(tp) + SUM(tn), SUM(tp) + SUM(fp) + SUM(fn) + SUM(tn))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "precision_score",
+            "expr": "TRY_DIVIDE(SUM(tp), SUM(tp) + SUM(fp))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "recall",
+            "expr": "TRY_DIVIDE(SUM(tp), SUM(tp) + SUM(fn))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "f1_score",
+            "expr": "TRY_DIVIDE(2 * SUM(tp), 2 * SUM(tp) + SUM(fp) + SUM(fn))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "false_positive_rate",
+            "expr": "TRY_DIVIDE(SUM(fp), SUM(fp) + SUM(tn))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "detection_coverage",
+            "expr": "TRY_DIVIDE(SUM(evaluated_records), SUM(evaluated_records) + SUM(insufficient_history_records))",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "max",
+                "places": 2.0
+              }
+            }
+          }
+        ],
+        "version": "1.1",
+        "comment": "Latest historical Z-score model evaluation on the synthetic labeled test dataset.",
+        "dimensions": [
+          {
+            "expr": "model_name"
+          },
+          {
+            "expr": "z_score_threshold"
+          },
+          {
+            "expr": "lookback_days"
+          },
+          {
+            "expr": "minimum_history_records"
+          },
+          {
+            "expr": "evaluated_at"
+          }
+        ]
+      }
+    },
+    {
+      "name": "approvals",
+      "displayName": "Approvals",
+      "config": {
+        "version": "1.1",
+        "source": "divakar_c.monitoring.approvals",
+        "dimensions": [
+          {
+            "expr": "record_id"
+          },
+          {
+            "expr": "decision"
+          },
+          {
+            "expr": "decided_by"
+          },
+          {
+            "expr": "decided_at"
+          },
+          {
+            "expr": "reason"
+          }
+        ],
+        "measures": [
+          {
+            "name": "approval_count",
+            "expr": "COUNT(*)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "file_versions",
+      "displayName": "Source File Versions",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT *, CAST(observed_at AS DATE) AS ingestion_date FROM divakar_c.monitoring.source_versions",
+        "dimensions": [
+          {
+            "expr": "version_id"
+          },
+          {
+            "expr": "source_id"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "expr": "source_uri"
+          },
+          {
+            "expr": "file_hash"
+          },
+          {
+            "expr": "archive_path"
+          },
+          {
+            "expr": "schema_version"
+          },
+          {
+            "expr": "record_count"
+          },
+          {
+            "expr": "status"
+          },
+          {
+            "expr": "observed_at"
+          },
+          {
+            "expr": "ingestion_date"
+          },
+          {
+            "expr": "error_message"
+          }
+        ],
+        "measures": [
+          {
+            "name": "file_versions",
+            "expr": "COUNT(*)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "notifications",
+      "displayName": "Partner Notifications",
+      "config": {
+        "source": "SELECT n.*, CAST(created_at AS DATE) AS ingestion_date FROM divakar_c.monitoring.partner_notifications n",
+        "measures": [
+          {
+            "name": "notifications_generated",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "notifications_delivered",
+            "expr": "COUNT_IF(upper(notification_status) IN ('SENT','DELIVERED'))"
+          },
+          {
+            "name": "test_mode_notifications",
+            "expr": "COUNT_IF(upper(notification_status) = 'TEST_MODE')"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Partner notifications. TEST_MODE notifications are generated but not counted as delivered.",
+        "dimensions": [
+          {
+            "expr": "notification_id"
+          },
+          {
+            "expr": "partner_id"
+          },
+          {
+            "name": "partner_name",
+            "expr": "CASE partner_id WHEN 'P001' THEN 'Tyre Supplier' WHEN 'P002' THEN 'Battery Supplier' WHEN 'P003' THEN 'Engine Parts Supplier' ELSE partner_id END"
+          },
+          {
+            "expr": "source_id"
+          },
+          {
+            "expr": "recipient"
+          },
+          {
+            "expr": "message"
+          },
+          {
+            "expr": "notification_status"
+          },
+          {
+            "expr": "created_at"
+          },
+          {
+            "expr": "ingestion_date"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "9f6134e8",
+      "displayName": "Executive Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## AutoGate AI Command Center — Executive Overview\n",
+                    "Automotive partner data exchange: P001 Tyre Supplier, P002 Battery Supplier, P003 Engine Parts Supplier. Acceptance rate = accepted ÷ total records received (aggregated, not averaged). API reference sources are excluded from shipment KPIs."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_total",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_records)",
+                      "expression": "MEASURE(`total_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Records Received"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_acc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(accepted_records)",
+                      "expression": "MEASURE(`accepted_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Accepted Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(accepted_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(acceptance_rate)",
+                      "expression": "MEASURE(`acceptance_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Acceptance Rate (%)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(acceptance_rate)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_quar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(quarantined_records)",
+                      "expression": "MEASURE(`quarantined_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(quarantined_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_dup",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(duplicate_records)",
+                      "expression": "MEASURE(`duplicate_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Duplicate Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(duplicate_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_held",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(held_records)",
+                      "expression": "MEASURE(`held_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Held Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(held_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_val",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_shipment_value)",
+                      "expression": "MEASURE(`total_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipment Value"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_shipment_value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_anom",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(anomaly_count)",
+                      "expression": "MEASURE(`anomaly_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Detected Anomalies"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(anomaly_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_high",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(high_severity_anomalies)",
+                      "expression": "MEASURE(`high_severity_anomalies`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "High-Severity Anomalies"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(high_severity_anomalies)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "disp_pie",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Overall Record Disposition"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(record_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "record_count"
+                },
+                "color": {
+                  "fieldName": "status",
+                  "displayName": "status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "disp_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Record Disposition by Partner"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(record_count)",
+                  "displayName": "record_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "status",
+                  "displayName": "status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 8,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "rate_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(acceptance_rate)",
+                      "expression": "MEASURE(`acceptance_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Acceptance Rate by Partner (%)"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(acceptance_rate)",
+                  "displayName": "acceptance_rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 8,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "priority_incidents",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "shipment_id",
+                      "expression": "`shipment_id`"
+                    },
+                    {
+                      "name": "part_id",
+                      "expression": "`part_id`"
+                    },
+                    {
+                      "name": "shipment_date",
+                      "expression": "`shipment_date`"
+                    },
+                    {
+                      "name": "quantity",
+                      "expression": "`quantity`"
+                    },
+                    {
+                      "name": "historical_mean",
+                      "expression": "`historical_mean`"
+                    },
+                    {
+                      "name": "z_score",
+                      "expression": "`z_score`"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "recommended_action",
+                      "expression": "`recommended_action`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`anomaly_status` IN ('ANOMALY')"
+                    },
+                    {
+                      "expression": "`severity` IN ('HIGH')"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": "Priority Incidents — High-Severity Shipment Anomalies",
+                "description": "Shipments whose quantity deviates ≥ 3σ from the partner/part 30-day history, with the recommended corrective action."
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "shipment_id"
+                  },
+                  {
+                    "fieldName": "part_id"
+                  },
+                  {
+                    "fieldName": "shipment_date"
+                  },
+                  {
+                    "fieldName": "quantity"
+                  },
+                  {
+                    "fieldName": "historical_mean"
+                  },
+                  {
+                    "fieldName": "z_score"
+                  },
+                  {
+                    "fieldName": "severity"
+                  },
+                  {
+                    "fieldName": "recommended_action"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "f323cf0d",
+      "displayName": "Partner Performance",
+      "layout": [
+        {
+          "widget": {
+            "name": "hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Partner Performance\n",
+                    "Valid shipment volumes and business value by supplier (from the shipment analytics metric view). Average shipment value = total value ÷ total shipments. Currency not specified in source, so values are shown without a symbol."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_ship",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Valid Shipments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_shipments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_qty",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(total_quantity)",
+                      "expression": "MEASURE(`total_quantity`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipment Quantity"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_quantity)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_val",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(total_shipment_value)",
+                      "expression": "MEASURE(`total_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipment Value"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_shipment_value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_avg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(average_shipment_value)",
+                      "expression": "MEASURE(`average_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Shipment Value"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(average_shipment_value)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "qty_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "daily(shipment_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `shipment_date`)"
+                    },
+                    {
+                      "name": "measure(total_quantity)",
+                      "expression": "MEASURE(`total_quantity`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Shipment Quantity by Partner"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(shipment_date)",
+                  "displayName": "Shipment date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_quantity)",
+                  "displayName": "total_quantity",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "val_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "daily(shipment_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `shipment_date`)"
+                    },
+                    {
+                      "name": "measure(total_shipment_value)",
+                      "expression": "MEASURE(`total_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Shipment Value by Partner"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(shipment_date)",
+                  "displayName": "Shipment date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_shipment_value)",
+                  "displayName": "total_shipment_value",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "val_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(total_shipment_value)",
+                      "expression": "MEASURE(`total_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipment Value by Partner"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_shipment_value)",
+                  "displayName": "total_shipment_value",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "qty_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(total_quantity)",
+                      "expression": "MEASURE(`total_quantity`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipment Quantity by Partner"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_quantity)",
+                  "displayName": "total_quantity",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "summary",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(total_records)",
+                      "expression": "MEASURE(`total_records`)"
+                    },
+                    {
+                      "name": "measure(accepted_records)",
+                      "expression": "MEASURE(`accepted_records`)"
+                    },
+                    {
+                      "name": "measure(quarantined_records)",
+                      "expression": "MEASURE(`quarantined_records`)"
+                    },
+                    {
+                      "name": "measure(duplicate_records)",
+                      "expression": "MEASURE(`duplicate_records`)"
+                    },
+                    {
+                      "name": "measure(held_records)",
+                      "expression": "MEASURE(`held_records`)"
+                    },
+                    {
+                      "name": "measure(acceptance_rate)",
+                      "expression": "MEASURE(`acceptance_rate`)"
+                    },
+                    {
+                      "name": "measure(quarantine_rate)",
+                      "expression": "MEASURE(`quarantine_rate`)"
+                    },
+                    {
+                      "name": "measure(duplicate_rate)",
+                      "expression": "MEASURE(`duplicate_rate`)"
+                    },
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    },
+                    {
+                      "name": "measure(total_quantity)",
+                      "expression": "MEASURE(`total_quantity`)"
+                    },
+                    {
+                      "name": "measure(total_shipment_value)",
+                      "expression": "MEASURE(`total_shipment_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Partner Performance Summary"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "partner_id"
+                  },
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "measure(total_records)"
+                  },
+                  {
+                    "fieldName": "measure(accepted_records)"
+                  },
+                  {
+                    "fieldName": "measure(quarantined_records)"
+                  },
+                  {
+                    "fieldName": "measure(duplicate_records)"
+                  },
+                  {
+                    "fieldName": "measure(held_records)"
+                  },
+                  {
+                    "fieldName": "measure(acceptance_rate)"
+                  },
+                  {
+                    "fieldName": "measure(quarantine_rate)"
+                  },
+                  {
+                    "fieldName": "measure(duplicate_rate)"
+                  },
+                  {
+                    "fieldName": "measure(total_shipments)"
+                  },
+                  {
+                    "fieldName": "measure(total_quantity)"
+                  },
+                  {
+                    "fieldName": "measure(total_shipment_value)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "a4dd11fe",
+      "displayName": "Data Quality & Governance",
+      "layout": [
+        {
+          "widget": {
+            "name": "hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Data Quality & Governance\n",
+                    "**Total DQ violations** counts every rule failure; **distinct affected records** counts unique records (one record can break several rules). Ingestion-date based: the shipment date filter does not apply here."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_viol",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(total_dq_violations)",
+                      "expression": "MEASURE(`total_dq_violations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total DQ Violations"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_dq_violations)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_aff",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(affected_records)",
+                      "expression": "MEASURE(`affected_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Affected Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(affected_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_quar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "measure(quarantined_records)",
+                      "expression": "MEASURE(`quarantined_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(quarantined_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_dup",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "measure(duplicate_records)",
+                      "expression": "MEASURE(`duplicate_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Duplicate Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(duplicate_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_held",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "measure(held_records)",
+                      "expression": "MEASURE(`held_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Held Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(held_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_warn",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(warning_count)",
+                      "expression": "MEASURE(`warning_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Warnings"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(warning_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_err",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(error_count)",
+                      "expression": "MEASURE(`error_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Errors"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(error_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 11,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rules",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(total_dq_violations)",
+                      "expression": "MEASURE(`total_dq_violations`)"
+                    },
+                    {
+                      "name": "rule_id",
+                      "expression": "`rule_id`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Most Frequently Violated DQ Rules"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(total_dq_violations)",
+                  "displayName": "Violations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "rule_id",
+                  "displayName": "Rule ID",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "by_partner",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(total_dq_violations)",
+                      "expression": "MEASURE(`total_dq_violations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "DQ Violations by Partner"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_dq_violations)",
+                  "displayName": "total_dq_violations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "severity",
+                  "displayName": "severity",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sev",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "measure(total_dq_violations)",
+                      "expression": "MEASURE(`total_dq_violations`)"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "DQ Severity Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_dq_violations)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_dq_violations"
+                },
+                "color": {
+                  "fieldName": "severity",
+                  "displayName": "severity",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "incidents",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "rule_id",
+                      "expression": "`rule_id`"
+                    },
+                    {
+                      "name": "failure_reason",
+                      "expression": "`failure_reason`"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "measure(total_dq_violations)",
+                      "expression": "MEASURE(`total_dq_violations`)"
+                    },
+                    {
+                      "name": "measure(affected_records)",
+                      "expression": "MEASURE(`affected_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "DQ Incident Detail"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "source_id"
+                  },
+                  {
+                    "fieldName": "rule_id"
+                  },
+                  {
+                    "fieldName": "failure_reason"
+                  },
+                  {
+                    "fieldName": "severity"
+                  },
+                  {
+                    "fieldName": "measure(total_dq_violations)"
+                  },
+                  {
+                    "fieldName": "measure(affected_records)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "quar_tbl",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "record_id",
+                      "expression": "`record_id`"
+                    },
+                    {
+                      "name": "business_key",
+                      "expression": "`business_key`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "contract_id",
+                      "expression": "`contract_id`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "rule_ids",
+                      "expression": "`rule_ids`"
+                    },
+                    {
+                      "name": "event_at",
+                      "expression": "`event_at`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`status` IN ('QUARANTINED', 'HELD')"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Quarantined &amp; Held Record Investigation",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "record_id"
+                  },
+                  {
+                    "fieldName": "business_key"
+                  },
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "source_id"
+                  },
+                  {
+                    "fieldName": "contract_id"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "fieldName": "rule_ids"
+                  },
+                  {
+                    "fieldName": "event_at"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "0afad84a",
+      "displayName": "Anomaly Intelligence",
+      "layout": [
+        {
+          "widget": {
+            "name": "hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Anomaly Intelligence\n",
+                    "Historical Z-Score detection on shipment quantity per partner/part. Coverage = evaluated ÷ total shipments; anomaly rate = anomalies ÷ evaluated shipments."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_anom",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(anomaly_count)",
+                      "expression": "MEASURE(`anomaly_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Detected Anomalies"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(anomaly_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_high",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(high_severity_anomalies)",
+                      "expression": "MEASURE(`high_severity_anomalies`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "High Severity"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(high_severity_anomalies)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_med",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(medium_severity_anomalies)",
+                      "expression": "MEASURE(`medium_severity_anomalies`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Medium Severity"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(medium_severity_anomalies)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_eval",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(evaluated_shipments)",
+                      "expression": "MEASURE(`evaluated_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Evaluated Shipments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(evaluated_shipments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_ins",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(insufficient_history_records)",
+                      "expression": "MEASURE(`insufficient_history_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Insufficient History"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(insufficient_history_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_cov",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(detection_coverage)",
+                      "expression": "MEASURE(`detection_coverage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Detection Coverage"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(detection_coverage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(anomaly_rate)",
+                      "expression": "MEASURE(`anomaly_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Anomaly Rate"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(anomaly_rate)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 11,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "status_pie",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    },
+                    {
+                      "name": "anomaly_status",
+                      "expression": "`anomaly_status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Anomaly Status Distribution"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_shipments)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_shipments"
+                },
+                "color": {
+                  "fieldName": "anomaly_status",
+                  "displayName": "anomaly_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "by_partner",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "measure(anomaly_count)",
+                      "expression": "MEASURE(`anomaly_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Anomalies by Partner and Severity"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_id",
+                  "displayName": "partner_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(anomaly_count)",
+                  "displayName": "anomaly_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "severity",
+                  "displayName": "severity",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "detail",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "shipment_id",
+                      "expression": "`shipment_id`"
+                    },
+                    {
+                      "name": "part_id",
+                      "expression": "`part_id`"
+                    },
+                    {
+                      "name": "shipment_date",
+                      "expression": "`shipment_date`"
+                    },
+                    {
+                      "name": "quantity",
+                      "expression": "`quantity`"
+                    },
+                    {
+                      "name": "historical_mean",
+                      "expression": "`historical_mean`"
+                    },
+                    {
+                      "name": "historical_stddev",
+                      "expression": "`historical_stddev`"
+                    },
+                    {
+                      "name": "z_score",
+                      "expression": "`z_score`"
+                    },
+                    {
+                      "name": "anomaly_status",
+                      "expression": "`anomaly_status`"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "recommended_action",
+                      "expression": "`recommended_action`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Anomaly Detail"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "shipment_id"
+                  },
+                  {
+                    "fieldName": "part_id"
+                  },
+                  {
+                    "fieldName": "shipment_date"
+                  },
+                  {
+                    "fieldName": "quantity"
+                  },
+                  {
+                    "fieldName": "historical_mean"
+                  },
+                  {
+                    "fieldName": "historical_stddev"
+                  },
+                  {
+                    "fieldName": "z_score"
+                  },
+                  {
+                    "fieldName": "anomaly_status"
+                  },
+                  {
+                    "fieldName": "severity"
+                  },
+                  {
+                    "fieldName": "recommended_action"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "eval_hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "### Model Evaluation — SYNTHETIC TEST RESULTS\n",
+                    "Metrics below come from labelled **synthetic** test data, not production ground truth. Model: Historical Z-Score · |z| threshold 3 · lookback 30 days · minimum 10 historical observations."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "m_acc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(accuracy)",
+                      "expression": "MEASURE(`accuracy`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Accuracy"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(accuracy)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "m_prec",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(precision_score)",
+                      "expression": "MEASURE(`precision_score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Precision"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(precision_score)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "m_rec",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(recall)",
+                      "expression": "MEASURE(`recall`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Recall"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(recall)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "m_f1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(f1_score)",
+                      "expression": "MEASURE(`f1_score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "F1 Score"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(f1_score)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "m_fpr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(false_positive_rate)",
+                      "expression": "MEASURE(`false_positive_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "False Positive Rate"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(false_positive_rate)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "m_cov",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "measure(detection_coverage)",
+                      "expression": "MEASURE(`detection_coverage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Eval Coverage"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(detection_coverage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 19,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "confusion_matrix",
+                  "fields": [
+                    {
+                      "name": "actual_class",
+                      "expression": "`actual_class`"
+                    },
+                    {
+                      "name": "predicted_class",
+                      "expression": "`predicted_class`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    }
+                  ],
+                  "cubeGroupingSets": {
+                    "sets": [
+                      {
+                        "fieldNames": [
+                          "actual_class"
+                        ]
+                      },
+                      {
+                        "fieldNames": [
+                          "predicted_class"
+                        ]
+                      }
+                    ]
+                  },
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`actual_class`"
+                    },
+                    {
+                      "direction": "ASC",
+                      "expression": "`predicted_class`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Confusion Matrix (Synthetic)"
+              },
+              "version": 4,
+              "widgetType": "pivot",
+              "encodings": {
+                "rows": {
+                  "fields": [
+                    {
+                      "fieldName": "actual_class",
+                      "scale": {
+                        "type": "categorical"
+                      }
+                    }
+                  ]
+                },
+                "columns": {
+                  "fields": [
+                    {
+                      "fieldName": "predicted_class",
+                      "scale": {
+                        "type": "categorical"
+                      }
+                    }
+                  ]
+                },
+                "cells": {
+                  "displayAs": "rows",
+                  "fields": [
+                    {
+                      "fieldName": "measure(record_count)",
+                      "cellType": "text"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "cfg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "model_eval",
+                  "fields": [
+                    {
+                      "name": "model_name",
+                      "expression": "`model_name`"
+                    },
+                    {
+                      "name": "z_score_threshold",
+                      "expression": "`z_score_threshold`"
+                    },
+                    {
+                      "name": "lookback_days",
+                      "expression": "`lookback_days`"
+                    },
+                    {
+                      "name": "minimum_history_records",
+                      "expression": "`minimum_history_records`"
+                    },
+                    {
+                      "name": "evaluated_at",
+                      "expression": "`evaluated_at`"
+                    },
+                    {
+                      "name": "measure(true_positives)",
+                      "expression": "MEASURE(`true_positives`)"
+                    },
+                    {
+                      "name": "measure(false_positives)",
+                      "expression": "MEASURE(`false_positives`)"
+                    },
+                    {
+                      "name": "measure(false_negatives)",
+                      "expression": "MEASURE(`false_negatives`)"
+                    },
+                    {
+                      "name": "measure(true_negatives)",
+                      "expression": "MEASURE(`true_negatives`)"
+                    },
+                    {
+                      "name": "measure(evaluated)",
+                      "expression": "MEASURE(`evaluated`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Model Configuration"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "model_name"
+                  },
+                  {
+                    "fieldName": "z_score_threshold"
+                  },
+                  {
+                    "fieldName": "lookback_days"
+                  },
+                  {
+                    "fieldName": "minimum_history_records"
+                  },
+                  {
+                    "fieldName": "evaluated_at"
+                  },
+                  {
+                    "fieldName": "measure(true_positives)"
+                  },
+                  {
+                    "fieldName": "measure(false_positives)"
+                  },
+                  {
+                    "fieldName": "measure(false_negatives)"
+                  },
+                  {
+                    "fieldName": "measure(true_negatives)"
+                  },
+                  {
+                    "fieldName": "measure(evaluated)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "anomaly_status",
+                      "expression": "`anomaly_status`"
+                    },
+                    {
+                      "name": "quantity",
+                      "expression": "`quantity`"
+                    },
+                    {
+                      "name": "z_score",
+                      "expression": "`z_score`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Quantity vs Z-Score"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "quantity",
+                  "displayName": "Quantity",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "z_score",
+                  "displayName": "Z-Score",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "anomaly_status",
+                  "displayName": "Status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "ccf4689d",
+      "displayName": "Pipeline Monitoring",
+      "layout": [
+        {
+          "widget": {
+            "name": "hdr",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Pipeline Monitoring & Partner Notifications\n",
+                    "Ingestion-date based (shipment date filter not applied). Skipped (unchanged file), duplicate resubmission and failed events are tracked separately. TEST_MODE notifications are generated but **not** counted as delivered."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_ev",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(total_events)",
+                      "expression": "MEASURE(`total_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Pipeline Events"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_events)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_succ",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(successful_events)",
+                      "expression": "MEASURE(`successful_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Successful Events"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(successful_events)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_fail",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(failed_events)",
+                      "expression": "MEASURE(`failed_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failed Events"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(failed_events)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_skip",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(skipped_events)",
+                      "expression": "MEASURE(`skipped_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Skipped (Unchanged)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(skipped_events)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_dupf",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "measure(duplicate_submissions)",
+                      "expression": "MEASURE(`duplicate_submissions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Duplicate Resubmissions"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(duplicate_submissions)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(event_success_rate)",
+                      "expression": "MEASURE(`event_success_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Event Success Rate"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(event_success_rate)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_ins",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "measure(records_inserted)",
+                      "expression": "MEASURE(`records_inserted`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Records Inserted"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(records_inserted)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_fv",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "file_versions",
+                  "fields": [
+                    {
+                      "name": "measure(file_versions)",
+                      "expression": "MEASURE(`file_versions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "File Versions"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(file_versions)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_ng",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "measure(notifications_generated)",
+                      "expression": "MEASURE(`notifications_generated`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Notifications Generated"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(notifications_generated)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_nd",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "measure(notifications_delivered)",
+                      "expression": "MEASURE(`notifications_delivered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Notifications Delivered"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(notifications_delivered)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_nt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "measure(test_mode_notifications)",
+                      "expression": "MEASURE(`test_mode_notifications`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "TEST_MODE Notifications"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(test_mode_notifications)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ev_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "event_category",
+                      "expression": "`event_category`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "measure(total_events)",
+                      "expression": "MEASURE(`total_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Pipeline Events by Outcome"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "partner_name",
+                  "displayName": "partner_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_events)",
+                  "displayName": "total_events",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "event_category",
+                  "displayName": "event_category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ins_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "measure(records_inserted)",
+                      "expression": "MEASURE(`records_inserted`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Records Inserted by Source"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "source_id",
+                  "displayName": "source_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(records_inserted)",
+                  "displayName": "records_inserted",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "source_id",
+                  "displayName": "source_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "audit",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "event_at",
+                      "expression": "`event_at`"
+                    },
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "processing_type",
+                      "expression": "`processing_type`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "event_category",
+                      "expression": "`event_category`"
+                    },
+                    {
+                      "name": "records_read",
+                      "expression": "`records_read`"
+                    },
+                    {
+                      "name": "records_inserted",
+                      "expression": "`records_inserted`"
+                    },
+                    {
+                      "name": "error_message",
+                      "expression": "`error_message`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Run Audit Log",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "event_at"
+                  },
+                  {
+                    "fieldName": "run_id"
+                  },
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "source_id"
+                  },
+                  {
+                    "fieldName": "processing_type"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "fieldName": "event_category"
+                  },
+                  {
+                    "fieldName": "records_read"
+                  },
+                  {
+                    "fieldName": "records_inserted"
+                  },
+                  {
+                    "fieldName": "error_message"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "versions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "file_versions",
+                  "fields": [
+                    {
+                      "name": "observed_at",
+                      "expression": "`observed_at`"
+                    },
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "version_id",
+                      "expression": "`version_id`"
+                    },
+                    {
+                      "name": "schema_version",
+                      "expression": "`schema_version`"
+                    },
+                    {
+                      "name": "record_count",
+                      "expression": "`record_count`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "file_hash",
+                      "expression": "`file_hash`"
+                    },
+                    {
+                      "name": "archive_path",
+                      "expression": "`archive_path`"
+                    },
+                    {
+                      "name": "error_message",
+                      "expression": "`error_message`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Source File Versions"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "observed_at"
+                  },
+                  {
+                    "fieldName": "partner_id"
+                  },
+                  {
+                    "fieldName": "source_id"
+                  },
+                  {
+                    "fieldName": "version_id"
+                  },
+                  {
+                    "fieldName": "schema_version"
+                  },
+                  {
+                    "fieldName": "record_count"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "fieldName": "file_hash"
+                  },
+                  {
+                    "fieldName": "archive_path"
+                  },
+                  {
+                    "fieldName": "error_message"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "notif",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "created_at",
+                      "expression": "`created_at`"
+                    },
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "version_id",
+                      "expression": "`version_id`"
+                    },
+                    {
+                      "name": "recipient",
+                      "expression": "`recipient`"
+                    },
+                    {
+                      "name": "notification_status",
+                      "expression": "`notification_status`"
+                    },
+                    {
+                      "name": "message",
+                      "expression": "`message`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Partner Notifications"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "created_at"
+                  },
+                  {
+                    "fieldName": "partner_name"
+                  },
+                  {
+                    "fieldName": "source_id"
+                  },
+                  {
+                    "fieldName": "version_id"
+                  },
+                  {
+                    "fieldName": "recipient"
+                  },
+                  {
+                    "fieldName": "notification_status"
+                  },
+                  {
+                    "fieldName": "message"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 8,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "approvals",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "approvals",
+                  "fields": [
+                    {
+                      "name": "decision",
+                      "expression": "`decision`"
+                    },
+                    {
+                      "name": "measure(approval_count)",
+                      "expression": "MEASURE(`approval_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Approval Summary"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "decision"
+                  },
+                  {
+                    "fieldName": "measure(approval_count)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 24,
+            "width": 4,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "f_partner",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b51e167a8380e4135cad4b8f_partner_id",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_partner_id",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_partner_id",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_partner_id",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_partner_id",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_partner_id",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_partner_id",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_partner_id",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_partner_id",
+                "query": {
+                  "datasetName": "file_versions",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_partner_id",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "partner_id",
+                      "expression": "`partner_id`"
+                    },
+                    {
+                      "name": "partner_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Partner ID"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b51e167a8380e4135cad4b8f_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_partner_id"
+                  },
+                  {
+                    "fieldName": "partner_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_partner_id"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_pname",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b51e167a8380e4135cad4b8f_partner_name",
+                "query": {
+                  "datasetName": "partner_performance",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_partner_name",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_partner_name",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_partner_name",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_partner_name",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_partner_name",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_partner_name",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "partner_name",
+                      "expression": "`partner_name`"
+                    },
+                    {
+                      "name": "partner_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Partner Name"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b51e167a8380e4135cad4b8f_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_partner_name"
+                  },
+                  {
+                    "fieldName": "partner_name",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_partner_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_shipdate",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_shipment_date",
+                "query": {
+                  "datasetName": "shipment_analytics",
+                  "fields": [
+                    {
+                      "name": "shipment_date",
+                      "expression": "`shipment_date`"
+                    },
+                    {
+                      "name": "shipment_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_shipment_date",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "shipment_date",
+                      "expression": "`shipment_date`"
+                    },
+                    {
+                      "name": "shipment_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_shipment_date",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "shipment_date",
+                      "expression": "`shipment_date`"
+                    },
+                    {
+                      "name": "shipment_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Shipment Date"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "shipment_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b4431e5bb9ebe414d446edbf_shipment_date"
+                  },
+                  {
+                    "fieldName": "shipment_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_shipment_date"
+                  },
+                  {
+                    "fieldName": "shipment_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_shipment_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_ingdate",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_ingestion_date",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "ingestion_date",
+                      "expression": "`ingestion_date`"
+                    },
+                    {
+                      "name": "ingestion_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_ingestion_date",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "ingestion_date",
+                      "expression": "`ingestion_date`"
+                    },
+                    {
+                      "name": "ingestion_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_ingestion_date",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "ingestion_date",
+                      "expression": "`ingestion_date`"
+                    },
+                    {
+                      "name": "ingestion_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_ingestion_date",
+                "query": {
+                  "datasetName": "file_versions",
+                  "fields": [
+                    {
+                      "name": "ingestion_date",
+                      "expression": "`ingestion_date`"
+                    },
+                    {
+                      "name": "ingestion_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_ingestion_date",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "ingestion_date",
+                      "expression": "`ingestion_date`"
+                    },
+                    {
+                      "name": "ingestion_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_run_date",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "run_date",
+                      "expression": "`run_date`"
+                    },
+                    {
+                      "name": "run_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Ingestion Date"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ingestion_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_ingestion_date"
+                  },
+                  {
+                    "fieldName": "ingestion_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_ingestion_date"
+                  },
+                  {
+                    "fieldName": "ingestion_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_ingestion_date"
+                  },
+                  {
+                    "fieldName": "ingestion_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_ingestion_date"
+                  },
+                  {
+                    "fieldName": "ingestion_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_ingestion_date"
+                  },
+                  {
+                    "fieldName": "run_date",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_run_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_source",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_source_id",
+                "query": {
+                  "datasetName": "pipeline_health",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_source_id",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_source_id",
+                "query": {
+                  "datasetName": "dispositions",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_source_id",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_source_id",
+                "query": {
+                  "datasetName": "file_versions",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_source_id",
+                "query": {
+                  "datasetName": "notifications",
+                  "fields": [
+                    {
+                      "name": "source_id",
+                      "expression": "`source_id`"
+                    },
+                    {
+                      "name": "source_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Source ID"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b3d719cfadc02d81b92fab58_source_id"
+                  },
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_source_id"
+                  },
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4b11aa8b41462421acca1a0_source_id"
+                  },
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_source_id"
+                  },
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d6f611b982059d9e99f70163_source_id"
+                  },
+                  {
+                    "fieldName": "source_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d74a14949a9699c9116e6205_source_id"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_sev",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_severity",
+                "query": {
+                  "datasetName": "anomaly_analytics",
+                  "fields": [
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "severity_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_severity",
+                "query": {
+                  "datasetName": "anomaly_detail",
+                  "fields": [
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "severity_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Anomaly Severity"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "severity",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89b5c113ec84f337a5fb646e68_severity"
+                  },
+                  {
+                    "fieldName": "severity",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d43b1d85b5e78a908aac0246_severity"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_status",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_status",
+                "query": {
+                  "datasetName": "run_audit",
+                  "fields": [
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "status_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Processing Status"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "status",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d4ff1966b7a8f5602b98d5ca_status"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "f_rule",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_rule_id",
+                "query": {
+                  "datasetName": "dq_violations",
+                  "fields": [
+                    {
+                      "name": "rule_id",
+                      "expression": "`rule_id`"
+                    },
+                    {
+                      "name": "rule_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "DQ Rule"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "rule_id",
+                    "queryName": "dashboards/01f1fb8772be1a5c9bc961e54aa9e304/datasets/01f1fb89d5951b5992a397e70e94d02c_rule_id"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#EEF1F5",
+        "dark": "#0B1726"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FCFCFD",
+        "dark": "#13233A"
+      },
+      "widgetBorderColor": {
+        "light": "#FCFCFD",
+        "dark": "#13233A"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#4BA3E3"
+      },
+      "visualizationColors": [
+        "#1F3A68",
+        "#2375A8",
+        "#64748B",
+        "#15AFDD",
+        "#94A3B8",
+        "#0F2340"
+      ],
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED",
+      "widgetCornerRadius": 8,
+      "fontSettings": {
+        "base": {
+          "fontFamily": "Inter",
+          "fontColor": {
+            "light": "#0F2340",
+            "dark": "#EBEBEB"
+          }
+        },
+        "widgetTitle": {
+          "fontWeight": 600
+        }
+      },
+      "visualizationColorMappings": [
+        {
+          "value": "ACCEPTED",
+          "color": "#2E9E5B"
+        },
+        {
+          "value": "SUCCESS",
+          "color": "#2E9E5B"
+        },
+        {
+          "value": "Success",
+          "color": "#2E9E5B"
+        },
+        {
+          "value": "QUARANTINED",
+          "color": "#D64545"
+        },
+        {
+          "value": "FAILED",
+          "color": "#D64545"
+        },
+        {
+          "value": "Failed",
+          "color": "#D64545"
+        },
+        {
+          "value": "HIGH",
+          "color": "#D64545"
+        },
+        {
+          "value": "ERROR",
+          "color": "#D64545"
+        },
+        {
+          "value": "MEDIUM",
+          "color": "#E3A008"
+        },
+        {
+          "value": "WARN",
+          "color": "#E3A008"
+        },
+        {
+          "value": "HELD",
+          "color": "#E3A008"
+        },
+        {
+          "value": "DUPLICATE",
+          "color": "#8A94A6"
+        },
+        {
+          "value": "Skipped (Unchanged)",
+          "color": "#8A94A6"
+        },
+        {
+          "value": "Duplicate Resubmission",
+          "color": "#A0AEC0"
+        },
+        {
+          "value": "INSUFFICIENT_HISTORY",
+          "color": "#8A94A6"
+        },
+        {
+          "value": "NONE",
+          "color": "#2375A8"
+        },
+        {
+          "value": "NORMAL",
+          "color": "#2E9E5B"
+        },
+        {
+          "value": "ANOMALY",
+          "color": "#D64545"
+        },
+        {
+          "value": "TEST_MODE",
+          "color": "#8A94A6"
+        }
+      ]
+    },
+    "applyModeEnabled": false
+  }
+}
