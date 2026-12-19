@@ -583,8 +583,8 @@
               "encodings": {
                 "text": {
                   "lines": [
-                    "## AutoGate AI Command Center — Executive Overview\n",
-                    "Automotive partner data exchange: P001 Tyre Supplier, P002 Battery Supplier, P003 Engine Parts Supplier. Acceptance rate = accepted ÷ total records received (aggregated, not averaged). API reference sources are excluded from shipment KPIs."
+                    "## AutoGate AI Command Center \u2014 Executive Overview\n",
+                    "Automotive partner data exchange: P001 Tyre Supplier, P002 Battery Supplier, P003 Engine Parts Supplier. Acceptance rate = accepted \u00f7 total records received (aggregated, not averaged). API reference sources are excluded from shipment KPIs."
                   ],
                   "fields": []
                 }
@@ -1236,8 +1236,8 @@
               "frame": {
                 "showTitle": true,
                 "showDescription": true,
-                "title": "Priority Incidents — High-Severity Shipment Anomalies",
-                "description": "Shipments whose quantity deviates ≥ 3σ from the partner/part 30-day history, with the recommended corrective action."
+                "title": "Priority Incidents \u2014 High-Severity Shipment Anomalies",
+                "description": "Shipments whose quantity deviates \u2265 3\u03c3 from the partner/part 30-day history, with the recommended corrective action."
               },
               "version": 2,
               "widgetType": "table",
@@ -1302,7 +1302,7 @@
                 "text": {
                   "lines": [
                     "## Partner Performance\n",
-                    "Valid shipment volumes and business value by supplier (from the shipment analytics metric view). Average shipment value = total value ÷ total shipments. Currency not specified in source, so values are shown without a symbol."
+                    "Valid shipment volumes and business value by supplier (from the shipment analytics metric view). Average shipment value = total value \u00f7 total shipments. Currency not specified in source, so values are shown without a symbol."
                   ],
                   "fields": []
                 }
@@ -2603,7 +2603,7 @@
                 "text": {
                   "lines": [
                     "## Anomaly Intelligence\n",
-                    "Historical Z-Score detection on shipment quantity per partner/part. Coverage = evaluated ÷ total shipments; anomaly rate = anomalies ÷ evaluated shipments."
+                    "Historical Z-Score detection on shipment quantity per partner/part. Coverage = evaluated \u00f7 total shipments; anomaly rate = anomalies \u00f7 evaluated shipments."
                   ],
                   "fields": []
                 }
@@ -3166,8 +3166,8 @@
               "encodings": {
                 "text": {
                   "lines": [
-                    "### Model Evaluation — SYNTHETIC TEST RESULTS\n",
-                    "Metrics below come from labelled **synthetic** test data, not production ground truth. Model: Historical Z-Score · |z| threshold 3 · lookback 30 days · minimum 10 historical observations."
+                    "### Model Evaluation \u2014 SYNTHETIC TEST RESULTS\n",
+                    "Metrics below come from labelled **synthetic** test data, not production ground truth. Model: Historical Z-Score \u00b7 |z| threshold 3 \u00b7 lookback 30 days \u00b7 minimum 10 historical observations."
                   ],
                   "fields": []
                 }
