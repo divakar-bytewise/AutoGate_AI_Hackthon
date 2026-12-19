@@ -1,0 +1,49 @@
+resources:
+  jobs:
+    AutoGate_AI_End_to_End_Pipeline:
+      name: AutoGate_AI_End_to_End_Pipeline
+      tasks:
+        - task_key: 00_config_setup
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/00_config_setup
+            source: WORKSPACE
+        - task_key: 01_audit_table_setup
+          depends_on:
+            - task_key: 00_config_setup
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/01_audit_table_setup
+            source: WORKSPACE
+        - task_key: 02_ingestion_utils
+          depends_on:
+            - task_key: 01_audit_table_setup
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/02_ingestion_utils
+            source: WORKSPACE
+        - task_key: 03_bronze_ingestion
+          depends_on:
+            - task_key: 02_ingestion_utils
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/03_bronze_ingestion
+            source: WORKSPACE
+        - task_key: 04_silver_validation
+          depends_on:
+            - task_key: 03_bronze_ingestion
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/04_silver_validation
+            source: WORKSPACE
+        - task_key: 05_gold_transformation
+          depends_on:
+            - task_key: 04_silver_validation
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/05_gold_transformation
+            source: WORKSPACE
+        - task_key: 06_anomaly_detection
+          depends_on:
+            - task_key: 05_gold_transformation
+          notebook_task:
+            notebook_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI/06_anomaly_detection
+            source: WORKSPACE
+      queue:
+        enabled: true
+      performance_target: STANDARD
+      parent_path: /Workspace/Users/divakar.c@diggibyte.com/AutoGate_AI

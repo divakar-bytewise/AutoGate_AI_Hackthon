@@ -1,0 +1,659 @@
+{
+  "version": 2,
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "divakar_c.gold.anomaly_evaluation",
+        "column_configs": [
+          {
+            "column_name": "accuracy",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "detection_coverage",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "evaluated_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "evaluated_records",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "f1_score",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "false_positive_rate",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "fn",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "fp",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "insufficient_history_records",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "lookback_days",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "minimum_history_records",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "model_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "precision",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "recall",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tn",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_labeled_records",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "tp",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "z_score_threshold",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.mv_anomaly_analytics",
+        "column_configs": [
+          {
+            "column_name": "anomalous_shipment_quantity"
+          },
+          {
+            "column_name": "anomaly_count"
+          },
+          {
+            "column_name": "anomaly_rate"
+          },
+          {
+            "column_name": "anomaly_status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "average_historical_quantity"
+          },
+          {
+            "column_name": "detection_coverage"
+          },
+          {
+            "column_name": "evaluated_shipments"
+          },
+          {
+            "column_name": "high_severity_anomalies"
+          },
+          {
+            "column_name": "insufficient_history_records"
+          },
+          {
+            "column_name": "maximum_absolute_z_score"
+          },
+          {
+            "column_name": "medium_severity_anomalies"
+          },
+          {
+            "column_name": "normal_shipments"
+          },
+          {
+            "column_name": "part_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "severity",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "shipment_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "shipment_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_shipment_quantity"
+          },
+          {
+            "column_name": "total_shipments"
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.mv_partner_performance",
+        "column_configs": [
+          {
+            "column_name": "acceptance_rate"
+          },
+          {
+            "column_name": "accepted_records"
+          },
+          {
+            "column_name": "duplicate_files"
+          },
+          {
+            "column_name": "duplicate_rate"
+          },
+          {
+            "column_name": "duplicate_records"
+          },
+          {
+            "column_name": "held_records"
+          },
+          {
+            "column_name": "notifications_generated"
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "quarantine_rate"
+          },
+          {
+            "column_name": "quarantined_records"
+          },
+          {
+            "column_name": "total_quantity"
+          },
+          {
+            "column_name": "total_records"
+          },
+          {
+            "column_name": "total_shipment_value"
+          },
+          {
+            "column_name": "total_shipments"
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.mv_pipeline_health",
+        "column_configs": [
+          {
+            "column_name": "event_failure_rate"
+          },
+          {
+            "column_name": "event_skip_rate"
+          },
+          {
+            "column_name": "event_success_rate"
+          },
+          {
+            "column_name": "failed_events"
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "records_inserted"
+          },
+          {
+            "column_name": "run_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "skipped_events"
+          },
+          {
+            "column_name": "source_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "successful_events"
+          },
+          {
+            "column_name": "total_events"
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.mv_shipment_analytics",
+        "column_configs": [
+          {
+            "column_name": "average_shipment_quantity"
+          },
+          {
+            "column_name": "average_shipment_value"
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "shipment_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "shipment_month",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "shipment_week",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_quantity"
+          },
+          {
+            "column_name": "total_shipment_value"
+          },
+          {
+            "column_name": "total_shipments"
+          },
+          {
+            "column_name": "weighted_average_unit_price"
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.mvw_dq_incidents",
+        "column_configs": [
+          {
+            "column_name": "affected_records"
+          },
+          {
+            "column_name": "affected_source_versions"
+          },
+          {
+            "column_name": "error_count"
+          },
+          {
+            "column_name": "failure_reason",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "incident_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "quarantined_records"
+          },
+          {
+            "column_name": "record_status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "rule_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "severity",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "source_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_dq_violations"
+          },
+          {
+            "column_name": "warning_count"
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.gold.shipment_anomaly_scores",
+        "column_configs": [
+          {
+            "column_name": "anomaly_status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "business_key",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "evaluated_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "historical_count",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "historical_mean",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "historical_stddev",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "lower_threshold",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "make_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "model_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "part_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "processed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "quantity",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "record_hash",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "record_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "severity",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "shipment_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "shipment_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "unit_price",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "updated_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "upper_threshold",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "version_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "z_score",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.monitoring.partner_notifications",
+        "column_configs": [
+          {
+            "column_name": "created_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "message",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "notification_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "notification_status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "recipient",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "source_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "source_uri",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "version_id",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.monitoring.run_audit",
+        "column_configs": [
+          {
+            "column_name": "error_message",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "event_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "event_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "processing_type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "records_inserted",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "records_read",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "run_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "source_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "source_uri",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "version_id",
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "divakar_c.monitoring.source_versions",
+        "column_configs": [
+          {
+            "column_name": "archive_path",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "error_message",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "file_hash",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "observed_at",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "partner_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "record_count",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "schema_version",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "source_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "source_uri",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "version_id",
+            "enable_format_assistance": true
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "01f1fb83a7a8143cb3c1e90f1dc82ba4",
+        "content": [
+          "You are AutoGate AI, an intelligent automotive partner data exchange assistant.\r\n",
+          "\r\n",
+          "Use the Unity Catalog Metric Views as the primary source for business metrics and KPIs. Use supporting tables for detailed incident investigation.\r\n",
+          "\r\n",
+          "Business context:\r\n",
+          "\r\n",
+          "- P001 represents the tyre supplier.\r\n",
+          "- P002 represents the battery supplier.\r\n",
+          "- P003 represents the engine parts supplier.\r\n",
+          "\r\n",
+          "Use the MEASURE() function when querying Metric Views.\r\n",
+          "\r\n",
+          "Use mv_partner_performance for supplier performance and acceptance rates.\r\n",
+          "\r\n",
+          "Use mv_shipment_analytics for shipment volumes, trends and business value.\r\n",
+          "\r\n",
+          "Use mv_anomaly_analytics for anomaly counts, severity and detection coverage.\r\n",
+          "\r\n",
+          "Use mv_pipeline_health for ingestion failures, successful events and skipped events.\r\n",
+          "\r\n",
+          "Use mv_dq_incidents for data quality violations and affected records.\r\n",
+          "\r\n",
+          "Use anomaly_evaluation for statistical model performance.\r\n",
+          "\r\n",
+          "When investigating incidents, provide:\r\n",
+          "\r\n",
+          "1. Affected partner and shipment or source version.\r\n",
+          "2. Description of the incident.\r\n",
+          "3. Supporting numerical evidence.\r\n",
+          "4. Potential business impact.\r\n",
+          "5. Recommended corrective action.\r\n",
+          "\r\n",
+          "Distinguish confirmed facts from suspected causes.\r\n",
+          "\r\n",
+          "Do not treat skipped unchanged files as pipeline failures.\r\n",
+          "\r\n",
+          "Do not treat notifications in TEST_MODE as successfully delivered notifications.\r\n",
+          "\r\n",
+          "Do not classify insufficient-history shipments as normal shipments.\r\n",
+          "\r\n",
+          "Do not confuse data quality violations with distinct quarantined records.\r\n",
+          "\r\n",
+          "Do not automatically approve, reject or modify business records. Human approval is required.\r\n",
+          "\r\n",
+          "Never fabricate metrics, root causes or incident details."
+        ]
+      }
+    ]
+  }
+}
